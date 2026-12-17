@@ -23,19 +23,39 @@
  const speedLabel=s=>s.speed==='standard'?'标准速度':s.speed==='fast15'?'1.5×':s.speed==='fast'?'Fast':s.speed==='other'?'其他速度':'速度未确认';
  function view(data){
   const s=data.status,live=!!s.confirmed,trial=data.trial;
-  const key=trial||(live&&stages.includes(s.effort)?s.effort:'idle');
-  const title=trial?labels[trial]:live?labels[s.effort]||'未识别':s.via==='slider'?'选择中':'待机';
-  const variant=trial?data.trialFamily:family(s.model);
+  const watching=data.localActivity===true&&data.localWatching===true;
+  const busy=watching&&data.localBusy===true;
+  const ended=watching&&!busy&&data.localEnded===true&&s.activity==='unknown'&&
+    (live||(s.state==='no-label'&&s.pose?.source==='gap'));
+  const pose=trial?null:(busy&&!live&&data.localLook?{...data.localLook,source:'gap'}:s.pose);
+  const tier=live?s.effort:pose?.effort;
+  const hero=!trial&&['astra','codex'].includes(data.heroMode)?data.heroMode:null;
+  const chosen=!trial&&['work','rest'].includes(data.poseMode)?data.poseMode:null;
+  const custom=!!(hero||chosen),example=!trial&&(custom||busy)&&!stages.includes(tier);
+  const key=trial||(stages.includes(tier)?tier:example?'high':'idle');
+  const title=trial?labels[trial]:example?'示例 · 高':live?labels[s.effort]||'未识别':s.via==='slider'?'选择中':labels[key];
+  const variant=trial?data.trialFamily:hero||family(live?s.model:pose?.model);
   const machine=variant==='codex';
   const speed=trial?!!data.trialBoost:live&&s.accelerated===true;
-  const rest=key!=='idle'&&(trial?data.trialMode==='rest':live&&s.resting===true);
-  const wait=key!=='idle'&&(trial?data.trialMode==='approval':live&&s.activity==='approval');
-  const stage=activities[s.activity]||'连接中';
-  const light=trial?'预览 · '+(rest?'休息':wait?'等待':'工作'):s.pending?'等待核对':live?(s.activity==='unknown'?'输入栏':stage):s.via==='slider'?'等待确认':source(s);
+  const rest=key!=='idle'&&(trial?data.trialMode==='rest':chosen?chosen==='rest':
+    !busy&&(ended||(live&&s.resting===true)||pose?.rest===true));
+  const wait=!chosen&&(trial||!ended)&&key!=='idle'&&(trial?data.trialMode==='approval':
+    !(busy&&data.localConcurrent)&&((live&&s.activity==='approval')||pose?.wait===true));
+  const visualBoost=speed||pose?.boost===true;
+  const stage=busy&&s.activity!=='working'&&s.activity!=='tool'&&!wait?'本机工作中':
+    ended?'本机休息中':activities[s.activity]||'连接中';
+  const fallback=pose&&key!=='idle'?pose.source:null;
+  const hint=fallback==='gap'?'保留造型 · 待确认':fallback==='menu'?'等待确认':fallback==='held'?'休息造型 · 待确认':
+    fallback==='minimized'?'最小化 · '+(rest?'休息造型':'档位参考'):
+    fallback==='previous'?(rest?'上次档位 · 休息':'上次档位'):'';
+  const actual=busy&&!wait?(live?stage:'工作 · 档位待确认'):ended?stage:
+    hint||(live?(s.activity==='unknown'?'输入栏':stage):s.via==='slider'?'等待确认':source(s));
+  const light=trial?'预览 · '+(rest?'休息':wait?'等待':'工作'):s.pending?'等待核对':
+    example?'示例 · 未读到档位':chosen?'固定'+(rest?'休息':'工作')+' · '+(live?stage:'待确认'):actual;
   const speedName=trial?'1.5×':speedLabel(s);
   const speedText=trial?(speed?'演示 1.5×':'演示标准速度'):live?speedName:'速度未确认';
   document.body.style.setProperty('--accent',colors[stages.indexOf(key)]||colors[1]);
-  return {key,title,live,variant,machine,rest,wait,speed,stage,light,speedName,speedText,limit:status(data.quota)}
+  return {key,title,live,variant,machine,rest,wait,speed,visualBoost,stage,light,fallback,custom,example,speedName,speedText,limit:status(data.quota)}
  }
  window.View={$,status,source,when,view,speedLabel,activities,family};
 })();

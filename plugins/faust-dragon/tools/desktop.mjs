@@ -7,8 +7,8 @@ import {createHash} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {fileURLToPath} from 'node:url';
 
-const sum='7aba319b12e91a3fe832c442f793ae013769f5768d60adb994abf22eec534f43';
-const archive='https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.0/FAUST-Dragon-windows-x64.zip';
+const sum='2ee3f676dfab20de42dfc1a1c44d60a65597c9b6f50ccaad9f32a68604fad598';
+const archive='https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.2/FAUST-Dragon-windows-x64.zip';
 const manifest=JSON.parse(fs.readFileSync(new URL('./windows-2.1.json',import.meta.url)));
 async function digest(file){
  const h=createHash('sha256');
@@ -19,7 +19,7 @@ export async function verify(folder){
  const app=path.join(folder,'App');
  if(!fs.lstatSync(folder).isDirectory()||!fs.lstatSync(app).isDirectory())throw Error('Expected local directories');
  const files=new Set(Object.keys(manifest));
- if(files.size!==145)throw Error('Incomplete manifest');
+ if(files.size!==146)throw Error('Incomplete manifest');
  for(const entry of fs.readdirSync(app,{recursive:true,withFileTypes:true})){
    const filename=path.join(entry.parentPath,entry.name);
    const key=path.relative(app,filename).split(path.sep).join('/');
@@ -38,7 +38,7 @@ async function main(args){
  const online=args.length===1&&args[0]==='--download';
  if(!local&&!online&&args.length)throw Error('Usage: desktop.mjs [--archive ZIP | --download] [--start]');
  const base=path.join(process.env.LOCALAPPDATA,'FAUST-Dragon');
- const dest=path.join(base,'2.1.0');
+ const dest=path.join(base,'2.1.2');
  if(!fs.existsSync(dest)){
    if(!local&&!online)throw Error('Not installed. Provide --archive with the release zip, or explicitly allow --download.');
    fs.mkdirSync(base,{recursive:true});

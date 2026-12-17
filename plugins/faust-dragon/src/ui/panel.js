@@ -16,7 +16,7 @@ const paths={
   system:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h10m4 0h4M13 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0m7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   book:'M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 5v15',arrow:'M5 19 19 5M8 5h11v11'
 };
-const pages={home:['账户总览','查看当前会话和账户剩余额度。'],ledger:['用量账本','按采样时间查看额度变化。'],link:['模型联动','调节指定会话的推理强度和速度。'],companion:['陪伴配置','预览两位龙娘的工作与休息动作。'],resets:['重置检测','查看下次额度重置时间。'],updates:['更新日志','本次版本变化。'],system:['系统设置','调整显示、动作与性能偏好。']};
+const pages={home:['账户总览','查看当前会话和账户剩余额度。'],ledger:['用量账本','按采样时间查看额度变化。'],link:['模型联动','调节指定会话的推理强度和速度。'],companion:['陪伴配置','选择常驻外观，试穿各档形态。'],resets:['重置检测','查看下次额度重置时间。'],updates:['更新日志','本次版本变化。'],system:['系统设置','调整显示、动作与性能偏好。']};
 let data,page='home',modelList=[],draft=null,base=null,hideTimer,animKey='',modelBusy=false,session=0;
 const tableau=new Dragon.Muse($('glass'),false);
 for(const [k,[title]] of Object.entries(pages)){
@@ -100,7 +100,13 @@ function account(v){
  const s=data.status,rows=v.limit.windows;
  const top=rows.length?rows.map(w=>mini(w.label+'额度',remaining(w),'剩余 · 官方读数')):[mini('账户额度',v.limit.text,'等待有效读数')];
  if(top.length===1)top.push(mini('本次采样',data.ledger.length+' 次','仅当前运行期间'));
- top.push(mini('当前任务',v.stage,s.confirmed?'已读到输入栏':v.live?'已连接':'等待窗口确认'),mini('桌宠状态',data.trial?'预览':s.pending?'核对中':s.confirmed?'实时联动':'等待连接',data.trial?'不改变 Codex':s.confirmed?'只读同步':'无推断值'));
+ const busy=data.localActivity&&data.localWatching&&data.localBusy;
+ const taskNote=data.localActivity===false?'仅看当前窗口':
+   data.localActivity&&!data.localWatching?'本地检测未就绪':
+   busy?'本地仍有任务':s.confirmed?'已读到输入栏':v.live?'已连接':'等待窗口确认';
+ const hold=busy&&data.poseMode==='auto'&&v.key!=='idle'&&!v.wait&&!v.rest;
+ const petNote=data.trial?'不改变 Codex':v.example?'高档示例':hold?'本地有任务，保持工作':v.custom?'仅固定造型':s.confirmed?'只读同步':'无推断值';
+ top.push(mini('当前任务',v.stage,taskNote),mini('桌宠状态',data.trial?'预览':s.pending?'核对中':v.custom?'常驻外观':s.confirmed?'实时联动':'等待连接',petNote));
  $('metrics').replaceChildren(...top);
  $('liveTitle').textContent=s.connected?'Codex 桌面端':'Codex · '+View.source(s);
  $('observed').textContent=data.quota?.observedAt?'额度采样于 '+when(data.quota.observedAt):'';
@@ -301,6 +307,18 @@ function showForm(changes){
 function choice(id,labels,fn){
  labels.forEach((l,i)=>{const e=mk('button',l);e.onclick=()=>fn(i);$(id).append(e)})
 }
+const appearance={
+ heroMode:{auto:'跟随模型',astra:'弦月',codex:'砚霜'},
+ poseMode:{auto:'跟随任务',work:'工作',rest:'休息'}
+};
+museHost.appearanceError(()=>toast('未能保存常驻外观，已保留原设置。'));
+for(const [id,options] of Object.entries(appearance)){
+ for(const [value,label] of Object.entries(options)){
+  const b=mk('button',label);b.dataset.value=value;
+  b.onclick=()=>action('appearance',{[id]:value});
+  $(id).append(b);
+ }
+}
 choice('sisters',['弦月　GPT','砚霜　Codex'],i=>showForm({family:i?'codex':'astra'}));
 choice('activities',['工作','休息','等待审批'],i=>showForm({mode:['work','rest','approval'][i]}));
 choice('rungs',['低','中','高','极高','Max','Ultra','持续'],n=>showForm({key:Dragon.stages[n]}));
@@ -312,8 +330,14 @@ $('glass').onclick=()=>tableau.press();
 $('showhide').onclick=()=>action(data.hidden?'show':'hide');
 function companion(v){
  const n=Dragon.stages.indexOf(v.key),i=+v.machine,s=data.status;
- $('petMode').textContent=data.trial?'预览模式':s.pending?'等待核对':v.live?'实时联动':'等待连接';
- $('petNote').textContent=data.trial?'当前只试穿形态，选择「回到联动」可立即恢复。':v.live?'跟随已确认的 Codex 输入栏。':'会话设置未确认，当前显示待机形态。';
+ for(const [id,options] of Object.entries(appearance))select(id,Object.keys(options).indexOf(data[id]||'auto'));
+ $('petMode').textContent=data.trial?'预览模式':s.pending?'等待核对':v.custom?'常驻外观':v.fallback?'保留造型':v.live?'实时联动':'等待连接';
+ $('petNote').textContent=data.trial?'选择「回到联动」恢复常驻外观。更改常驻选项也会结束预览。':
+   v.example?'暂用高档示例，读到实际档位后自动跟随。':
+   v.custom?'只改变桌宠造型，不会修改 Codex 的实际设置或任务状态。':
+   v.fallback==='menu'?'正在选择档位，暂时保留原造型。':
+   v.fallback?'任务状态尚未确认。当前造型仅供参考，恢复读数后自动跟随。':
+   v.live?'跟随已确认的 Codex 输入栏。':'会话设置未确认，当前显示待机形态。';
  q('.back').disabled=!data.trial&&!s.pending;
  $('badge').textContent=v.light;$('kind').textContent=n>=0?Reverie.levelNames[n]+' · '+Reverie.ages[n]+' 岁':'未选档位';
  $('character').textContent=n<0?'FAUST DRAGON':Reverie.identity[i]+'   '+(n===6&&v.speed?Reverie.ultimate[i]:levels[n]);
@@ -321,12 +345,12 @@ function companion(v){
  $('grade').textContent=n>=0?levels[n]:'待机';$('tier').value=Math.max(0,n);fill($('tier'));
  $('awaken').checked=v.speed;$('showhide').textContent=data.hidden?'显示桌宠':'隐藏桌宠';
  select('rungs',n);select('activities',n===-1?-1:v.rest?1:v.wait?2:0);select('sisters',n>=0?i:-1);
- const key=JSON.stringify([v.key,v.speed,v.machine,v.variant,v.rest,v.wait]),immediate=lastForm&&!data.trial;
+ const key=JSON.stringify([v.key,v.visualBoost,v.machine,v.variant,v.rest,v.wait]),immediate=lastForm&&!data.trial;
  lastForm=data.trial;
  tableau.options({width:$('glass').clientWidth||400,quality:data.quality,motion:data.motion,fx:data.fx,fps:data.fps});
  if(animKey!==key||immediate){
    animKey=key;
-   tableau.change(v.key,v.speed,v.machine,v.variant,!!immediate,v.rest,v.wait).catch(()=>{animKey='';toast('素材载入失败')})
+   tableau.change(v.key,v.visualBoost,v.machine,v.variant,!!immediate,v.rest,v.wait).catch(()=>{animKey='';toast('素材载入失败')})
  }
 }
 const fields=[
@@ -340,6 +364,7 @@ const fields=[
  ['quality','渲染画质','改变纹理分辨率、光效密度及帧率上限。',[['high','高画质'],['balanced','均衡'],['eco','低功耗']]],
  ['fx','星轨与粒子','保留礼服和道具，按需显示星尘和辉光。'],
  ['motion','动态演出','关闭后静态显示，可减少资源占用。'],
+ ['localActivity','本地任务检测','只在本机匹配 Codex 会话文件中的任务开始、完成和中止标记。关闭后只看当前窗口。'],
  ['pinned','窗口置顶','在其他应用上方显示桌宠。'],
  ['locked','鼠标穿透','忽略桌宠上的点击和拖动，可从托盘打开面板。']
 ];
@@ -365,18 +390,21 @@ function prefsUI(){
  $('save').disabled=$('discard').disabled=!changed;
  $('dirty').textContent=changed?'有未保存的修改':'更改将在保存后生效'
 }
+// The system form must not save stale appearance preferences from a
+// previous response or a reset to defaults. Those are saved independently.
+const systemFields=values=>Object.fromEntries(fields.map(([id])=>[id,values[id]]));
 function sync(){
- const fresh=Object.fromEntries(fields.map(([id])=>[id,data[id]]));
+ const fresh=systemFields(data);
  if(!draft)draft={...fresh};else for(const [id] of fields)if(draft[id]===base[id])draft[id]=fresh[id];
  base=fresh;prefsUI()
 }
-$('default').onclick=()=>{draft={...data.defaults};prefsUI()};
+$('default').onclick=()=>{draft=systemFields(data.defaults);prefsUI()};
 $('discard').onclick=()=>{draft={...base};prefsUI()};
 $('save').onclick=async()=>{
  $('save').disabled=true;
  const r=await query('settings',draft);
  if(!r.ok){toast('保存失败，设置未更改');prefsUI();return}
- base={...r.prefs};draft={...base};prefsUI();toast('已保存设置')
+ base=systemFields(r.prefs);draft={...base};prefsUI();toast('已保存设置')
 };
 function refreshText(){
  const delay=Math.ceil(((data?.refreshAfter||0)-Date.now())/1000);

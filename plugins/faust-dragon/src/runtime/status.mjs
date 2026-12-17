@@ -20,8 +20,11 @@ export const validModel=id=>typeof id==='string'&&id.length<=67&&/^(?:gpt-\d+(?:
 export const validId=id=>typeof id==='string'&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
 export function makeStatus(sample={},_ignored={},previous=null,now=Date.now()){
  const state=oneOf(['closed','minimized','live','ambiguous','no-label','unavailable'],sample.state)||'unavailable';
- const tab=state==='live'&&typeof sample.tab==='string'&&/^[a-f0-9]{16}$/.test(sample.tab)?sample.tab:null;
- const threadId=state==='live'&&validId(sample.threadId)?sample.threadId.toLowerCase():null;
+ // A tab can change before its input bar appears. Keep that identity only
+ // inside the observer so the bridge can discard the previous character.
+ const scoped=state==='live'||state==='no-label';
+ const tab=scoped&&typeof sample.tab==='string'&&/^[a-f0-9]{16}$/.test(sample.tab)?sample.tab:null;
+ const threadId=scoped&&validId(sample.threadId)?sample.threadId.toLowerCase():null;
  const source=state==='minimized'?['minimized']:state==='live'?['slider','composer']:[];
  let via=oneOf(source,sample.via),effort=via?oneOf(efforts,sample.effort):null;
  const model=effort&&validModel(sample.model)?sample.model:null;

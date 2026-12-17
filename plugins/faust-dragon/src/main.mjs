@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {CodexBridge} from './runtime/CodexBridge.mjs';
+import {LocalActivity} from './runtime/activity.mjs';
 import {prefs,sanitize,place,remember} from './runtime/preferences.mjs';
 import {QuotaFeed} from './runtime/quota.mjs';
 import {emblem} from './runtime/icon.mjs';
@@ -19,8 +20,10 @@ app.commandLine.appendSwitch('disable-background-networking');
 const locks=app.requestSingleInstanceLock();
 let win,card,preview,tray,quotaFeed,sensor,icon,hoverTick,saveTick,refreshTick,sessionSuspended=false;
 let hide=false,isIgnoring=false,drag=null,stopping=false;
+let activityReader=null;
 const choices=['low','medium','high','xhigh','max','ultra','persistent'];
 let state={status:{state:'connecting'},quota:null,trial:null,trialBoost:false,trialFamily:'astra',trialMode:'work',...prefs,
+  localBusy:false,localWatching:false,localEnded:false,localConcurrent:false,localLook:null,
   card:false,flipped:false,revision:0,qa:qa||smoke,paused:false,ledger:[],defaults:prefs};
 let position=null;
 const settings=path.join(local,'display.json');
@@ -49,7 +52,8 @@ function post(w,kind,...args){if(exists(w)&&!w.webContents.isDestroyed())w.webCo
 function send(w){post(w,'state',w===card?state:{...state,ledger:[]})}
 function notify(){
   send(win);if(state.card||qa||smoke)send(card);
-  if(tray)tray.setToolTip('FAUST DRAGON · '+(state.trial?'形态预览':state.status.pending?'等待核对':state.status.effort||'等待 Codex'));
+  if(tray)tray.setToolTip('FAUST DRAGON · '+(state.trial?'形态预览':state.status.pending?'等待核对':
+    state.status.confirmed?state.status.effort:state.status.pose?'保留造型 · 等待确认':'等待 Codex'));
 }
 function secure(bounds){
   const w=new BrowserWindow({show:false,backgroundColor:'#00000000',icon,
@@ -154,11 +158,17 @@ function hover(){
   hover.inside=true;hover.x=x;hover.y=y;hover.at=Date.now();win.webContents.send('hover',x,y)
 }
 function systemMenu(){
+  const choice=(field,values)=>Object.entries(values).map(([value,label])=>({
+    label,type:'radio',checked:state[field]===value,click:()=>command('appearance',{[field]:value})
+  }));
   const menu=Menu.buildFromTemplate([
     {label:hide?'显示FAUST DRAGON':'隐藏FAUST DRAGON',click:()=>showMain(hide)},
     {label:'打开面板',click:()=>{showMain(true);showCard(true)}},
     {label:'七阶形态图鉴',click:gallery},
-    {label:'恢复实时联动',enabled:!!state.trial,click:()=>command('live')},
+    {label:'常驻角色',submenu:choice('heroMode',{auto:'跟随模型',astra:'弦月',codex:'砚霜'})},
+    {label:'常驻姿态',submenu:choice('poseMode',{auto:'跟随任务',work:'工作',rest:'休息'})},
+    {label:'恢复自动跟随',enabled:!!state.trial||state.heroMode!=='auto'||state.poseMode!=='auto',
+      click:()=>command('appearance',{heroMode:'auto',poseMode:'auto'})},
     {type:'separator'},
     {label:'调整大小',submenu:[70,85,100,120,140,160].map(z=>({label:z+'%',type:'radio',checked:state.scale===z,click:()=>command('scale',z)}))},
     {label:'粒子光效',type:'checkbox',checked:state.fx,click:()=>command('fx',!state.fx)},
@@ -173,10 +183,25 @@ function systemMenu(){
 function top(){
   if(exists(win))win.setAlwaysOnTop(state.pinned&&![card,preview].some(w=>exists(w)&&w.isFocused()),'floating')
 }
+function monitorActivity(){
+  activityReader?.stop();activityReader=null;
+  if(qa||!state.localActivity||stopping)return;
+  activityReader=new LocalActivity(snapshot=>{
+    if(stopping)return;
+    Object.assign(state,snapshot);
+    if(!snapshot.localWatching)state.localLook=null;
+    else if(snapshot.localBusy&&state.status.confirmed&&choices.includes(state.status.effort)){
+      state.localLook={effort:state.status.effort,model:state.status.model};
+    }
+    notify();
+  });
+  activityReader.start();
+}
 function configure(patch){
   const previous=sanitize(state),updated=sanitize(patch,previous);
   Object.assign(state,updated);
   if(!saveNow()){Object.assign(state,previous);return {ok:false,code:'WRITE'}}
+  if(state.localActivity!==previous.localActivity)monitorActivity();
   if(state.scale!==previous.scale)layout();else face();
   top();
   if(state.locked!==previous.locked){
@@ -197,6 +222,17 @@ function command(name,value){
     case 'show':showMain(true);return;
     case 'reset':showMain(true);layout(true);break;
     case 'quit':app.quit();return;
+    case 'appearance':{
+      if(!value||typeof value!=='object'||Array.isArray(value))return;
+      const keys=Object.keys(value);
+      if(!keys.length||keys.some(k=>!['heroMode','poseMode'].includes(k)))return;
+      const previous=sanitize(state),next=sanitize(value,previous);
+      if(keys.some(k=>value[k]!==next[k]))return;
+      Object.assign(state,next);
+      if(!saveNow()){Object.assign(state,previous);post(card,'appearance-error');return}
+      state.trial=null;state.trialBoost=false;
+      break
+    }
     case 'preview':{
       sensor?.clearSettings();
       const p=typeof value==='string'?{key:value}:value;
@@ -282,7 +318,16 @@ function start(){
     hoverTick=setInterval(hover,26);
   }
   if(!qa){
-    sensor=new CodexBridge(status=>{state.status=status;notify()},{allowControl:canControl,openLink:url=>shell.openExternal(url)});
+    monitorActivity();
+    sensor=new CodexBridge(status=>{
+      if(state.status.sessionEpoch!==status.sessionEpoch)state.localEnded=false;
+      state.status=status;
+      if(status.confirmed&&choices.includes(status.effort)){
+        if(state.localBusy)state.localLook={effort:status.effort,model:status.model};
+        if(status.nextTurn&&!state.localBusy)state.localEnded=false;
+      }
+      notify()
+    },{allowControl:canControl,openLink:url=>shell.openExternal(url)});
     sensor.start();
     quotaFeed=new QuotaFeed(q=>{
       state.quota=q;state.ledger=q.ok?remember(state.ledger,q):[];state.reading=false;notify();
@@ -302,7 +347,7 @@ if(!locks){app.quit()}else{
  app.on('before-quit',()=>{
   if(stopping)return;
   stopping=true;stopDrag();clearTimeout(saveTick);saveNow();clearInterval(hoverTick);clearTimeout(refreshTick);
-  quotaFeed?.close();sensor?.close();tray?.destroy();tray=null;
+  activityReader?.stop();quotaFeed?.close();sensor?.close();tray?.destroy();tray=null;
  });
  app.on('window-all-closed',()=>app.quit());
  app.whenReady().then(start);

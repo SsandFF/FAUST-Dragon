@@ -24,19 +24,16 @@ function paint(data){
  if(!data.gaze)m.target=0
 }
 function update(data){
-  const sameTab=state&&state.status.sessionEpoch===data.status.sessionEpoch&&data.status.tabKnown;
   const immediate=!!state?.trial&&!data.trial;
   state=data;
   if(data.qa)window.__faustMuse=m;
   paint(data);m.active(!data.paused);
   const v=view(data);
-  const next=JSON.stringify([v.key,v.speed,v.machine,v.variant,v.rest,v.wait]);
-  // Keep the last trusted pose while a menu on the *same* tab is open.
-  const pendingRead=!immediate&&!data.trial&&!v.live&&sameTab&&data.status.connected&&m.key;
+  const next=JSON.stringify([v.key,v.visualBoost,v.machine,v.variant,v.rest,v.wait]);
   $('level').textContent=v.title;$('via').textContent=v.light;
-  if(!pendingRead&&(immediate||next!==form)){
+  if(immediate||next!==form){
     form=next;const seq=++loadId;
-    m.change(v.key,v.speed,v.machine,v.variant,immediate,v.rest,v.wait).catch(()=>{
+    m.change(v.key,v.visualBoost,v.machine,v.variant,immediate,v.rest,v.wait).catch(()=>{
       if(seq===loadId){form='';$('level').textContent='原画缺失'}
     })
   }

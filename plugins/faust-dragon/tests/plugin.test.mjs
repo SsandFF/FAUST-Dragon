@@ -10,11 +10,12 @@ test('portable and compatibility manifests match',()=>{
  assert.equal(p.name,'faust-dragon');
  assert.equal(q.name,p.name);
  assert.equal(q.version,p.version);
+ assert.equal(p.version,read('src/package.json').version);
  assert.deepEqual(q.interface,p.extensions['com.openai'].interface);
  assert.ok(q.interface.shortDescription.length<=30);
  const skill=readFileSync(new URL('../skills/faust-dragon/SKILL.md',import.meta.url),'utf8');
  assert.match(skill.replaceAll('\r',''),/^---\nname: faust-dragon\ndescription: "[^\n]+"\n---\n/);
- assert.equal(Object.keys(read('tools/windows-2.1.json')).length,145)
+ assert.equal(Object.keys(read('tools/windows-2.1.json')).length,146)
 });
 test('presets use only display options',()=>{
  assert.equal(preset(['machina','tour']),'hero=machina&tour=on');

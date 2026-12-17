@@ -64,7 +64,7 @@ function protocol(cli,scope,signal,launch,timeout){
   })
  }
  return {call,close,async init(){
-  const init=await call('initialize',{clientInfo:{name:'faust_dragon',title:'FAUST Dragon',version:'2.1.0'},capabilities:{experimentalApi:true}});
+  const init=await call('initialize',{clientInfo:{name:'faust_dragon',title:'FAUST Dragon',version:'2.1.2'},capabilities:{experimentalApi:true}});
   requireValue(init.userAgent,'NO_SERVER');
   io.stdin.write('{"method":"initialized"}\n')
  }};

@@ -98,10 +98,11 @@ function probe(cli,id,signal,spawnProcess,timeout){
 const EMPTY=Object.freeze({state:'connecting',via:null,effort:null,speed:null,speedVia:null,
   model:null,task:null,when:null,accelerated:false,activity:'unknown',resting:false,
   connected:false,tabKnown:false,threadKnown:false,sessionEpoch:0,canCheck:false,
-  canWrite:false,nextTurn:false,pending:null,outcome:null,confirmed:false});
+  canWrite:false,nextTurn:false,pending:null,outcome:null,confirmed:false,pose:null});
 export class CodexBridge {
   #control; #sensor; #closed=false; #started=false; #emit; #now; #scope=null; #thread=null;
   #clock; #idle=null; #live=EMPTY; #scan=null; #epoch=0; #signature='';
+  #portrait=null; #quietSince=null;
   #pending=null; #outcome=null; #observed=null; #alarm; #abort=new AbortController();
   #jobs={}; #cli; #spawn; #probeMs; #waitMs; #idleMs;
   constructor(emit,{SensorClass=Sensor,now=Date.now,clock=globalThis,cli=codexCli,spawnProcess=spawn,
@@ -139,6 +140,67 @@ export class CodexBridge {
     this.#outcome=outcome;
     if(outcome!=='matched'&&outcome!=='unchanged')this.#observed=null;
   }
+  // Presentation only. No control, verification or quota code consumes this.
+  // A missing toolbar cannot confirm either completion or the current speed.
+  #appearance(s,confirmed,activity,now){
+    const old=this.#portrait;
+    const sameTab=s.tab&&s.tab===old?.tab;
+    const sameThread=s.threadId&&s.threadId===old?.thread;
+    // A toolbar rebuild can briefly expose zero or two candidates. Freeze
+    // artwork only; the verification state is revoked on the first lost read.
+    if(old?.busy && (this.#live.confirmed||this.#live.pose?.source==='gap') &&
+       ['unavailable','ambiguous'].includes(s.state)){
+      this.#quietSince??=now;
+      if(now>=this.#quietSince&&now-this.#quietSince<5000){
+        return Object.freeze({effort:old.effort,model:old.model,rest:false,
+          wait:old.wait,boost:old.boost,source:'gap'});
+      }
+    }
+    if(old && (
+      (s.tab&&!sameTab&&(old.tab||!sameThread)) || (s.threadId&&!sameThread) ||
+      (s.state==='live' && !sameTab&&!sameThread && (old.tab||old.thread)) ||
+      (this.#live.state==='closed' && s.state!=='closed') ||
+      ['unavailable','ambiguous'].includes(s.state)
+    )){
+      this.#portrait=null;this.#quietSince=null;
+    }
+    if(confirmed){
+      const previous=this.#portrait;
+      const keep=previous?.rest===true && (activity==='settling'||activity==='unknown');
+      const busy=['working','tool','approval'].includes(activity)||
+        (previous?.busy===true&&['unknown','settling'].includes(activity));
+      this.#portrait={tab:s.tab,thread:s.threadId,effort:s.effort,model:s.model,busy,rest:activity==='rest'||keep,
+        boost:s.accelerated,wait:activity==='approval'};
+      this.#quietSince=null;
+      return keep?Object.freeze({effort:s.effort,model:s.model,rest:true,source:'held'}):null;
+    }
+    let last=this.#portrait;
+    const menu=s.state==='live' && (s.via==='slider'||s.menu);
+    if(menu){
+      if(!last||last.hint||(!sameTab&&!sameThread))return null;
+      return Object.freeze({effort:last.effort,model:last.model,rest:last.rest,
+        boost:last.boost,wait:last.wait,source:'menu'});
+    }
+    if(!['minimized','no-label','closed'].includes(s.state))return null;
+    // A single label can be read even at startup with the window minimized.
+    // Use it for artwork only. Never turn it into a confirmed session.
+    const hint=s.state==='minimized'&&s.via==='minimized'&&s.effort;
+    if(hint&&(!last||hint!==last.effort||(s.model&&s.model!==last.model))){
+      this.#portrait=last={effort:hint,model:s.model||last?.model,rest:true,hint:true};
+    }
+    if(!last)return null;
+    if(this.#quietSince===null||now<this.#quietSince)this.#quietSince=now;
+    // On a visible, still selected working tab, absence of a label is
+    // not an idle signal. Wait for a fresh Ready reading or minimization.
+    if(s.state==='no-label'&&last.busy&&(sameTab||sameThread)){
+      return Object.freeze({effort:last.effort,model:last.model,rest:false,
+        wait:last.wait,boost:last.boost,source:'gap'});
+    }
+    if(s.state==='closed'||now-this.#quietSince>=this.#idleMs)last.rest=true;
+    if(last.rest)last.busy=false;
+    return Object.freeze({effort:last.effort,model:last.model,rest:last.rest,
+      source:hint||last.hint?'minimized':'previous'});
+  }
   #accept(sample){
     if(this.#closed)return;
     const now=this.#now();
@@ -152,14 +214,14 @@ export class CodexBridge {
       if(this.#pending)this.#finish(switched&&scope?'switched':'disconnected');
       else if(this.#observed)this.#finish(null);
     }
-    this.#scope=scope;this.#thread=s.threadId;this.#scan=s.scan;
+    this.#scope=scope;this.#thread=connected?s.threadId:null;this.#scan=s.scan;
     const confirmed=connected&&s.via==='composer'&&!s.menu;
     const canCheck=!!(confirmed&&scope&&s.scan);
     // Idle must survive multiple fresh toolbar scans. Repeated messages from
     // an old control or a stalled reader do not count as new observations.
     let activity='unknown';
     if(!connected&&['closed','unavailable'].includes(s.state))activity='offline';
-    if(s.task==='idle' && connected && s.scan){
+    if(s.task==='idle' && confirmed && s.scan){
       if(!this.#idle||now<this.#idle.since)this.#idle={since:now,scan:s.scan};
       activity=s.scan>this.#idle.scan && now-this.#idle.since>=this.#idleMs?'rest':'settling';
     }else{
@@ -170,7 +232,8 @@ export class CodexBridge {
     this.#live={
       state:s.state,via:s.via,effort:s.effort,model:s.model,speed:s.speed,speedVia:s.speedVia,when:s.when,
       accelerated:s.accelerated,task:s.task,activity,connected,confirmed,resting:activity==='rest',
-      tabKnown:!!s.tab,threadKnown:!!s.threadId,sessionEpoch:this.#epoch,canCheck,canWrite:false,
+      pose:this.#appearance(s,confirmed,activity,now),
+      tabKnown:connected&&!!s.tab,threadKnown:connected&&!!s.threadId,sessionEpoch:this.#epoch,canCheck,canWrite:false,
       nextTurn:['active','tool','approval'].includes(s.task)
     };
     const q=this.#pending;
@@ -245,7 +308,7 @@ export class CodexBridge {
     if(this.#closed)return;
     this.#control.close();
     this.#closed=true;this.#finish(null);this.#abort.abort();
-    this.#scope=this.#thread=this.#idle=null;
+    this.#scope=this.#thread=this.#idle=this.#portrait=this.#quietSince=null;
     this.#sensor.close();
   }
 }

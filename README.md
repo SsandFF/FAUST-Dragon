@@ -4,7 +4,7 @@
 
 **弦月与砚霜的七阶动画图鉴、Codex 本地插件和 Windows 桌宠**
 
-[下载离线图鉴](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.0/FAUST-Dragon-gallery.zip)　·　[下载 Windows 桌宠](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.0/FAUST-Dragon-windows-x64.zip)　·　[安装 Codex 插件](#codex-插件)
+[下载离线图鉴](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.2/FAUST-Dragon-gallery.zip)　·　[下载 Windows 桌宠](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.2/FAUST-Dragon-windows-x64.zip)　·　[安装 Codex 插件](#codex-插件)
 
 ![弦月的星辰永恒形态与七阶交互图鉴](docs/preview.png)
 
@@ -13,13 +13,23 @@
 ### 特别说明 · 推理强度联动
 
 - **Codex → 龙娘**　在 Codex 里切换推理强度后，处于联动模式的龙娘会跟随输入栏显示的档位变换形态。如果正在预览，请先点「回到联动」。
-- **龙娘 → Codex**　v2.1.0 在本机实测中无法从控制面板实时改动 Codex 桌面端正在使用的会话。要立即切换当前聊天的档位，请直接在 Codex 输入栏操作。
+- **龙娘 → Codex**　目前无法从控制面板实时改动 Codex 桌面端正在使用的会话。要立即切换当前聊天的档位，请直接在 Codex 输入栏操作。
 
 「陪伴配置」的滑块只预览外观。「模型联动」另有实验性设置，已验证可为桌面端释放后的本地会话写入并回读**下一轮**的推理强度和 Fast 设置。重新打开聊天后，请在发送前核对输入栏。
 
 > **致谢**
 >
 > FAUST Dragon 的控制面板借用了开源项目 [Codex-DragonGirl v1.9.12](https://github.com/InhamiRei/Codex-DragonGirl/releases/tag/v1.9.12) 的界面布局与交互设计。特别感谢原作者 [InhamiRei](https://github.com/InhamiRei) 的开源分享！
+
+## 多个对话一起工作时
+
+「陪伴配置 → 常驻外观」里选 **跟随任务**。比如两条本地对话同时运行，先结束一条，龙娘保持工作。最后一条结束、输入栏也没有新任务，约四秒后开始切换到当前档位的休息动作。短时间内又有任务会取消休息。档位以当前可确认的输入栏为准，不用其他对话的档位替换它。
+
+也可以分开固定**角色**（弦月、砚霜）和**姿态**（工作、休息）。选择自动保存。临时预览结束后恢复原偏好，固定外观不会让 Codex 开工、停止或改变用量。
+
+Windows 桌宠默认启用「系统设置 → 本地任务检测」。仅在本机按需读取 Codex 的 `sessions` 目录中的近期记录片段，匹配任务开始、完成和中止的事件头。不解析消息内容，不上传会话记录或保存会话标识。关闭后只依据当前窗口判断。
+
+仅汇总可识别的本地活动。启动时先检查最近三分钟内更新的记录，更早的对话有新记录后才会纳入。长时间没有更新、异常退出、关闭本地记录或目录不可读时，状态可能有偏差。不能据此确认其他设备或 Cloud 的进度。
 
 ## 先看一段动画
 
@@ -55,11 +65,11 @@ codex plugin list
 
 ## Windows 桌宠
 
-Windows x64。完整解压便携包，双击 `FAUST-Dragon/App/FAUST-Dragon.exe`，点击底部状态条或托盘图标打开控制面板。请保留程序旁边的文件。插件辅助安装时使用 `%LOCALAPPDATA%\FAUST-Dragon\2.1.0`。没有额外的安装服务。
+Windows x64。完整解压便携包，双击 `FAUST-Dragon/App/FAUST-Dragon.exe`，点击底部状态条或托盘图标打开控制面板。请保留程序旁边的文件。插件辅助安装时使用 `%LOCALAPPDATA%\FAUST-Dragon\2.1.2`。没有额外的安装服务。
 
 | 入口 | 能做什么 |
 | --- | --- |
-| 陪伴配置 | 预览角色、形态、工作、休息和等待动作，支持返回联动 |
+| 陪伴配置 | 固定常驻角色和姿态，也可以临时预览七档动作 |
 | 系统设置 | 调整大小、画质、位置和交互 |
 | 账户总览 | 通过当前机器的 Codex 读取可用额度。读不到的项目保留未知 |
 | 模型联动 | 利用本机 Codex 实验接口，为指定的已释放聊天调整下一轮推理强度与 Fast |
@@ -76,13 +86,13 @@ Windows x64。完整解压便携包，双击 `FAUST-Dragon/App/FAUST-Dragon.exe`
 
 ```sh
 cd plugins/faust-dragon
-node --test tests/bridge.test.mjs tests/control.test.mjs tests/kinematics.test.mjs tests/runtime.test.mjs tests/plugin.test.mjs
+node --test tests/bridge.test.mjs tests/control.test.mjs tests/kinematics.test.mjs tests/runtime.test.mjs tests/plugin.test.mjs tests/rest-state.test.mjs tests/activity.test.mjs
 node tools/preview.mjs
 ```
 
 输出为当前目录下的 `FAUST-Dragon.html`。构建器核对 36 张底图的 SHA-256，已有同名文件时停止。想指定预览初始状态，可以直接运行 `node tools/show.mjs machina max rest off`。
 
-在 Windows 上从源码构建桌宠，需要系统的 .NET Framework 4.x 64 位编译器和 2.1 便携包的 App 文件夹。执行 `node tools/build-windows.mjs "解压路径\FAUST-Dragon\App"`。脚本核对 72 个运行时文件，复制本仓库的应用源码，重新编译辅助功能桥并执行自检。输出在新的 `dist/App` 下，不覆盖原版。便携版为原 2.1 桌面程序，插件新增的图鉴初始场景选择在本仓库源码中。
+在 Windows 上从源码构建桌宠，需要系统的 .NET Framework 4.x 64 位编译器和 2.1.2 便携包的 App 文件夹。执行 `node tools/build-windows.mjs "解压路径\FAUST-Dragon\App"`。脚本核对 72 个运行时文件，复制本仓库的应用源码，重新编译辅助功能桥并执行自检。输出在新的 `dist/App` 下，不覆盖原版。便携版和插件均包含本版的图鉴初始场景选择。
 
 ## 发布与许可
 

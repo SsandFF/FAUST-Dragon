@@ -1,7 +1,7 @@
 // Only presentation settings are persisted. No session identifier or preview state.
 export const prefs=Object.freeze({
  scale:100,quality:'balanced',fps:0,fx:true,motion:true,pinned:true,locked:false,
- autoTurn:true,flip:false,snap:true,gaze:true,press:true
+ autoTurn:true,flip:false,snap:true,gaze:true,press:true,heroMode:'auto',poseMode:'auto',localActivity:true
 });
 export function sanitize(value={},base=prefs){
  const p={...prefs};
@@ -9,6 +9,8 @@ export function sanitize(value={},base=prefs){
    const v=value?.[k],type=typeof prefs[k];
    const ok=k==='scale'?Number.isInteger(v)&&v>=65&&v<=165:
      k==='quality'?['high','balanced','eco'].includes(v):
+     k==='heroMode'?['auto','astra','codex'].includes(v):
+     k==='poseMode'?['auto','work','rest'].includes(v):
      k==='fps'?[0,24,30,45,60].includes(v):type==='boolean'&&typeof v===type;
    p[k]=ok?v:base[k]??prefs[k]
  }

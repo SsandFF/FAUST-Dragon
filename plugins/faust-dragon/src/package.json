@@ -2,7 +2,7 @@
   "name": "faust-dragon",
   "productName": "FAUST Dragon",
   "description": "随 Codex 档位变换的白龙娘",
-  "version": "2.1.0",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "main": "main.mjs"
