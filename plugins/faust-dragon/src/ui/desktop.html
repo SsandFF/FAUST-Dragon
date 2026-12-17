@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>FAUST · 龙娘桌宠</title>
+<link rel="stylesheet" href="desktop.css">
+</head>
+<body>
+<div class="pet">
+  <canvas id="art" aria-label="FAUST白龙"></canvas>
+  <button class="pill" id="pill" aria-expanded="false" title="展开FAUST面板">
+    <div class="level">
+      <svg class="sigil" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 1Q13 12 25 13Q13 14 13 25Q12 14 1 13Q12 12 13 1Z" fill="currentColor"/><path d="M4 10A9 9 0 0 1 20 7M22 16A9 9 0 0 1 6 19" fill="none" stroke="currentColor"/></svg>
+      <div class="stack"><b id="level">待机</b><small id="via">连接中</small></div>
+      <div id="bolt" hidden>1.5×</div>
+    </div>
+    <div class="usage" id="quota">读取额度中</div>
+    <svg class="arrow" viewBox="0 0 14 14"><path d="M3 5L7 9L11 5" stroke="currentColor" fill="none" stroke-width="1.6"/></svg>
+  </button>
+</div>
+<script src="texture-worker.js"></script>
+<script src="texture-loader.js"></script>
+<script src="engrave.js"></script>
+<script src="wings.js"></script>
+<script src="flight.js"></script>
+<script src="relics.js"></script>
+<script src="cosmos.js"></script>
+<script src="reverie.js"></script>
+<script src="restfx.js"></script>
+<script src="clockwork.js"></script>
+<script src="machinery.js"></script>
+<script src="tea-arm.js"></script>
+<script src="ritual.js"></script>
+<script src="animation.js"></script>
+<script src="display.js"></script>
+<script src="desktop.js"></script>
+</body></html>

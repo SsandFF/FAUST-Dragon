@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FAUST DRAGON · 控制面板</title>
+<link rel="stylesheet" href="panel.css">
+</head><body>
+<div class="bar"><span data-icon="orbit"></span>FAUST 龙娘 · 控制面板<div class="space"></div>
+<button title="最小化" data-action="minimize" data-icon="minus"></button><button title="最大化或还原" data-action="maximize" data-icon="square"></button><button title="关闭面板" data-action="close" data-icon="x"></button></div>
+<aside>
+<div class="brand">
+ <svg class="wave" viewBox="0 0 208 20" preserveAspectRatio="none"><path fill="#eae4ff" d="M0 6C50 22 130 -4 208 12V20H0Z"/><path fill="#b5a5e0" d="M0 16C90 -5 107 20 208 8V20H0Z"/></svg>
+ <span class="face"><img id="head" src="../art/high.png" alt=""></span>
+ <div><strong>FAUST 龙娘</strong><small>v2.1.0</small></div>
+</div>
+<nav id="nav" aria-label="控制面板页面"></nav>
+<div class="under"><button data-action="gallery"><span data-icon="book"></span>龙神图鉴<span data-icon="arrow"></span></button></div>
+</aside>
+<header><div><h1 id="heading"></h1><p id="desc"></p></div><div class="space"></div>
+<span class="dot" id="connection"></span>
+<button id="refresh" class="primary"><span data-icon="refresh"></span><span id="refreshText">刷新账户</span></button>
+</header>
+<main id="scroller">
+<section id="home">
+ <div id="metrics" class="metrics"></div>
+ <h2>当前会话</h2>
+ <article class="live">
+   <div class="row"><b id="liveTitle"></b><span class="tag" id="plan"></span><div class="space"></div><span id="observed" class="dim"></span></div>
+   <div id="limits"></div>
+   <div id="realFacts" class="facts"></div>
+   <div class="row gap"><button data-tab="link" class="border">调节会话</button><button data-tab="companion" class="text">调整陪伴形态</button><div class="space"></div><span class="dim" id="liveNote"></span></div>
+ </article>
+ <div class="pair"><article><div class="row"><b>本次额度走势</b><span class="space"></span><button data-tab="ledger" class="text">查看账本</button></div><div id="trend"></div></article>
+ <article class="info"><b>统计范围</b><p>额度来自本机 Codex 登录账户。曲线仅记录此次启动后读取的剩余百分比，包含同一额度池下其他设备的变化。</p><p>模型和档位跟随当前输入栏。预览、待核对目标都不会修改会话。</p></article></div>
+</section>
+<section id="ledger" hidden><article><div class="row"><b>本次运行的采样</b><div class="space"></div><small id="entries"></small></div>
+<p>仅在内存中保留最近 180 份官方额度读数，退出即清空。切换同套餐账户前请重新启动桌宠，避免混合两次读数。</p><div id="list"></div></article></section>
+<section id="link" hidden>
+  <article id="sessionControl">
+   <div class="row"><b>会话设置</b><span class="tag commitTag">下一轮设置</span><div class="space"></div><button id="openBound" class="border" hidden>在 Codex 打开</button><button id="unbind" class="text" hidden>解除绑定</button></div>
+   <div id="bindBox">
+    <div class="row pathRow"><label for="channel">连接方式</label>
+     <select id="channel"><option value="released">已释放的会话</option><option value="shared">共享服务中的会话</option></select>
+     <span class="space"></span><small>仅调整此会话</small>
+    </div>
+    <p id="channelHelp"></p>
+    <div class="row bindRow"><input id="sessionLink" aria-label="要调节的 Codex 会话链接" placeholder="codex://threads/…" autocomplete="off" spellcheck="false" maxlength="99"><button class="primary" id="bind">读取并绑定</button></div>
+    <small class="policy">将通过官方实验接口短暂载入这个会话。仅绑定你信任的项目，链接不会保存到磁盘。</small>
+   </div>
+   <div id="boundBox" hidden>
+    <div class="row"><span id="selected" class="dim"></span><span class="space"></span><small>松开滑块即提交</small></div>
+    <div class="row"><strong>实际推理强度</strong><span class="space"></span><output id="desired"></output></div>
+    <div class="rail">
+     <input type="range" id="effortControl" min="0" max="6" step="1" aria-label="调整指定会话的推理强度">
+     <div id="allowedEfforts"></div>
+    </div>
+    <label class="row commandSpeed"><b>Fast · 1.5×</b><small>加速会增加额度消耗</small><span class="space"></span><span id="speedValue"></span><input type="checkbox" class="switch" id="speedControl" aria-label="调整指定会话的 Fast 加速"></label>
+   </div>
+   <div class="row controlMessage"><div role="status" aria-live="polite" id="result"></div><span class="space"></span><button hidden id="backLive" data-action="live" class="border">回到联动</button></div>
+  </article>
+
+  <article>
+   <div class="row"><b>桌面输入栏</b><span class="tag">独立读数</span><div class="space"></div><button id="models" class="border">读取可用模型</button></div>
+   <p id="scope" class="note"></p><div class="facts" id="linkFacts"></div>
+   <p>窗口读数和上方绑定的会话可能不同。按 Ctrl + Shift + M 在 Codex 里选档，点闪电切换速度。下方的核对操作只读。</p>
+   <div class="fields">
+    <label>目标模型<select id="modelGoal"><option value="">不核对模型</option></select></label>
+    <label>推理档位<select id="levelGoal"></select></label>
+    <label>加速状态<select id="fastGoal"><option value="">不核对速度</option><option value="standard">标准速度</option><option value="fast">Fast</option></select></label>
+   </div>
+   <div class="row actions"><button id="check" class="primary">开始核对</button><button id="abort" hidden data-action="cancel" class="border">取消核对</button><button data-action="live" class="border return" hidden>回到联动</button><span id="target" role="status"></span></div>
+   <p id="modelNote"></p>
+  </article>
+  <article><b>核验指定会话</b><p>在 Codex 使用 Ctrl + Alt + L 复制会话链接后粘贴。只核对已保存的模型和强度，提交后清空输入。不读取剪贴板或启动对话。</p>
+   <div class="row"><input id="url" maxlength="99" autocomplete="off" spellcheck="false" placeholder="codex://threads/…" aria-label="会话链接"><button id="verify" class="border">核验链接</button></div><p id="linkResult" role="status"></p>
+  </article>
+</section>
+<section id="companion" hidden>
+ <div class="row above"><div><h2 id="petMode">实时联动</h2><p id="petNote"></p></div><div class="space"></div><button class="primary back" data-action="live">回到联动</button></div>
+ <div class="comp">
+   <div class="portrait">
+    <div class="row"><span id="badge"></span><span class="space"></span><span id="kind"></span></div>
+    <canvas id="glass" aria-label="龙娘动画"></canvas>
+    <b id="character"></b><small id="relic"></small>
+   </div>
+   <article class="settings">
+    <div class="row"><b>形态预览</b><span class="space"></span><button class="text" data-tab="link">调节实际会话 →</button></div><p>此处仅试穿。要修改真实档位，请进入「模型联动」。</p>
+    <div class="choices pair2" id="sisters"></div>
+    <div class="row gap"><strong>推理档位</strong><span class="space"></span><span id="grade"></span></div>
+    <input type="range" min="0" max="6" step="1" value="0" id="tier" aria-label="预览推理档位">
+    <div id="rungs"></div>
+    <div class="choices" id="activities"></div>
+    <label class="row awakening"><span>神权觉醒　1.5×</span><span class="space"></span><input type="checkbox" id="awaken" class="switch"></label>
+    <div class="row"><button class="border" id="showhide">隐藏桌宠</button><button class="text" data-action="reset">复位位置</button></div>
+   </article>
+ </div>
+ <p class="footnote">切换档位可直接拖动滑块。点击桌宠下方状态条可重新打开面板。开启鼠标穿透后，可从托盘找回控制面板。</p>
+</section>
+<section id="resets" hidden><article><div class="row"><b>额度窗口</b><div class="space"></div><small>本机时区</small></div><div id="clocks"></div>
+<p>仅使用服务返回的重置时间。到点或读数过期后显示待刷新，收到新的有效读数才会更新进度。</p></article></section>
+<section id="updates" hidden><article id="log"><div class="row"><b>v2.1.0</b><span class="tag">会话设置</span></div>
+  <h3>月白与时计</h3><p>弦月与砚霜各有七套礼服和休息动作。两者共用柔羽，砚霜用小巧的时计和缎带装点衣裙。</p>
+  <h3>从工作到茶歇</h3><p>持续形态收起六翼，落座后端起茶杯或咖啡。打断时先放下杯子，再重新起身。</p>
+  <h3>联动与预览</h3><p>「模型联动」可调整已绑定会话的下一轮推理档和速度。共享服务不可用时，必须等原客户端释放会话。下方输入栏核对与「陪伴配置」预览都不提交设置。</p>
+  <button data-action="gallery" class="border">打开龙神图鉴</button>
+ </article></section>
+<section id="system" hidden><article id="prefs"></article><button data-action="quit" class="text danger">退出 FAUST 龙娘</button></section>
+</main>
+<footer hidden id="saveBar"><span id="dirty">更改将在保存后生效</span><span class="space"></span><button id="default" class="text">恢复默认</button><button id="discard" class="border">取消修改</button><button class="primary" id="save">保存设置</button></footer>
+<div id="toast" role="status" hidden></div>
+<script src="texture-worker.js"></script>
+<script src="texture-loader.js"></script>
+<script src="engrave.js"></script>
+<script src="wings.js"></script>
+<script src="flight.js"></script>
+<script src="relics.js"></script>
+<script src="cosmos.js"></script>
+<script src="reverie.js"></script>
+<script src="restfx.js"></script>
+<script src="clockwork.js"></script>
+<script src="machinery.js"></script>
+<script src="tea-arm.js"></script>
+<script src="ritual.js"></script>
+<script src="animation.js"></script>
+<script src="display.js"></script>
+<script src="panel.js"></script></body></html>

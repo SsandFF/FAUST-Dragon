@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';worker-src 'self';img-src 'self' data:;connect-src 'none';object-src 'none';base-uri 'none'">
+<title>FAUST · 龙神图鉴</title>
+<link href="preview.css" rel="stylesheet">
+</head><body>
+<div id="page">
+<header><span class="crest" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 2Q20 20 38 20Q20 20 20 38Q20 20 2 20Q20 20 20 2Z" fill="currentColor"/><path d="M5 16A16 16 0 0 1 32 9M35 24A16 16 0 0 1 8 31" stroke="currentColor" fill="none"/></svg></span><strong>FAUST</strong><span>龙神图鉴</span><i></i><small>仅供预览 · 不连接账户</small></header>
+<main>
+<section class="stage">
+ <div class="name"><small id="serial">VII</small><span id="key">Persistent</span><em id="age"></em></div>
+ <canvas id="art" role="img" aria-label="动态龙娘预览"></canvas>
+ <span class="status" id="load" role="status">正在展开图鉴…</span>
+ <div class="tools"><button id="play">暂停</button><button id="fx" aria-pressed="true">光效</button><button id="stageColor" title="在深色和浅色底上检查边缘">浅底</button></div>
+</section>
+<aside>
+ <div class="tabs" id="hero"><button>弦月</button><button>砚霜</button></div>
+ <div class="identity"><small id="en"></small><h1 id="title"></h1><p id="description"></p></div>
+ <div class="row"><b>推理档位</b><i></i><small id="rank"></small></div>
+ <input id="slider" type="range" min="0" max="6" step="1" value="6" aria-label="推理档位">
+ <div id="ticks"></div>
+ <div class="tabs state" id="mode"><button>工作</button><button>休息</button><button>等待批准</button></div>
+ <label class="row awake"><span>神权觉醒 <em>1.5×</em></span><i></i><input id="fast" type="checkbox" checked></label>
+ <div class="row meta"><span id="activity"></span><i></i><button id="cycle">▷　连续演示</button></div>
+</aside>
+</main>
+<nav id="rail" aria-label="七阶形态"></nav>
+<footer>FINIS MUNDI, CREATIO OMNIUM.<i></i>方向键切换档位　·　空格暂停</footer>
+</div>
+<script src="texture-worker.js"></script>
+<script src="texture-loader.js"></script>
+<script src="engrave.js"></script>
+<script src="wings.js"></script>
+<script src="flight.js"></script>
+<script src="relics.js"></script>
+<script src="cosmos.js"></script>
+<script src="reverie.js"></script>
+<script src="restfx.js"></script>
+<script src="clockwork.js"></script>
+<script src="machinery.js"></script>
+<script src="tea-arm.js"></script>
+<script src="ritual.js"></script>
+<script src="animation.js"></script>
+<script src="preview.js"></script>
+</body></html>

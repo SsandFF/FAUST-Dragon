@@ -1,0 +1,31 @@
+{
+  "name": "faust-dragon",
+  "version": "2.1.0",
+  "description": "FAUST Dragon • Local animated gallery and Windows companion for Codex",
+  "author": {
+    "name": "SsandFF"
+  },
+  "homepage": "https://github.com/SsandFF/FAUST-Dragon",
+  "repository": "https://github.com/SsandFF/FAUST-Dragon",
+  "license": "MIT",
+  "keywords": [
+    "faust",
+    "dragon",
+    "companion",
+    "animation"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "FAUST 龙娘",
+    "shortDescription": "双龙七阶动画图鉴与 Windows 桌宠",
+    "longDescription": "在本地打开弦月与砚霜的交互图鉴，选择七个阶段、工作与休息动作或连续演示。Windows 桌宠另有独立下载。",
+    "developerName": "SsandFF",
+    "category": "Creativity",
+    "brandColor": "#9178D9",
+    "defaultPrompt": [
+      "打开弦月的星辰永恒，看看她怎么坐下喝红茶。",
+      "切到砚霜，连续演示七种形态。",
+      "帮我启动 Windows 桌宠。"
+    ]
+  }
+}
