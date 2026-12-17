@@ -16,7 +16,7 @@ const paths={
   system:'M3 6h10m4 0h4M3 12h3m4 0h11M3 18h10m4 0h4M13 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0m7 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   book:'M3 4q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 5v15',arrow:'M5 19 19 5M8 5h11v11'
 };
-const pages={home:['账户总览','查看当前会话和账户剩余额度。'],ledger:['用量账本','按采样时间查看额度变化。'],link:['模型联动','调节指定会话的推理强度和速度。'],companion:['陪伴配置','选择常驻外观，试穿各档形态。'],resets:['重置检测','查看下次额度重置时间。'],updates:['更新日志','本次版本变化。'],system:['系统设置','调整显示、动作与性能偏好。']};
+const pages={home:['账户总览','查看当前会话和账户剩余额度。'],ledger:['用量账本','按采样时间查看额度变化。'],link:['模型联动','调节指定会话的推理强度和速度。'],companion:['陪伴配置','选择常驻外观，试穿各档形态。'],resets:['重置检测','查看下次额度重置时间。'],updates:['更新日志','本次版本变化。'],system:['系统设置','管理登录启动、显示和动画偏好。']};
 let data,page='home',modelList=[],draft=null,base=null,hideTimer,animKey='',modelBusy=false,session=0;
 const tableau=new Dragon.Muse($('glass'),false);
 for(const [k,[title]] of Object.entries(pages)){
@@ -39,6 +39,7 @@ function tab(k){
  for(const e of all('nav button')){e.classList.toggle('current',e.dataset.tab===k);if(e.dataset.tab===k)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current')}
  [$('heading').textContent,$('desc').textContent]=pages[k];
  $('saveBar').hidden=k!=='system';$('scroller').scrollTop=0;
+ if(k==='system')readStartup();
  if(data)paint();
 }
 document.addEventListener('click',e=>{
@@ -382,12 +383,48 @@ for(const [id,title,detail,options] of fields){
  };
  $('prefs').append(row)
 }
+// Keep login state separate from appearance defaults and normal preference saves.
+let loginState='loading',loginDraft=null,loginRead=0,saving=false;
+const startupHints={
+ loading:'正在读取 Windows 启动状态…',
+ on:'已开启。登录 Windows 后自动显示桌宠，不打开面板。',
+ off:'登录当前 Windows 账户后自动显示桌宠。默认关闭。',
+ disabled:'Windows 已禁用此启动项。请到「设置 → 应用 → 启动」核对。',
+ external:'此程序已由其他启动项管理。请在 Windows 启动设置中调整。',
+ conflict:'检测到同名启动项，未改动。请先检查其他版本的启动设置。',
+ unknown:'无法确认 Windows 启动状态。请重新打开设置，其他选项仍可使用。'
+};
+function loginUI(){
+ const el=$('startup');
+ el.disabled=saving||!['on','off'].includes(loginState);
+ el.checked=loginDraft??(loginState==='on'||loginState==='external');
+ $('startupHint').textContent=loginDraft===null?startupHints[loginState]:
+   loginDraft?'保存后，下次登录 Windows 时自动启动此处的龙娘。':'保存后，龙娘将不再随 Windows 自动启动。';
+}
+async function readStartup(){
+ if(saving)return;
+ const seq=++loginRead;
+ const info=await query('startup').catch(()=>null);
+ if(saving||seq!==loginRead)return;
+ const next=Object.hasOwn(startupHints,info?.state)?info.state:'unknown';
+ if(next!==loginState)loginDraft=null;
+ loginState=next;loginUI();prefsUI();
+}
+$('startup').oninput=()=>{
+ const value=$('startup').checked;
+ loginDraft=value===(loginState==='on')?null:value;
+ prefsUI()
+};
+window.addEventListener('focus',()=>{if(page==='system')readStartup()});
 function prefsUI(){
  if(!draft)return;
  for(const [id] of fields){const f=$(id);if(f.type==='checkbox')f.checked=draft[id];else f.value=draft[id]}
  $('flip').disabled=draft.autoTurn;$('percent').textContent=draft.scale+'%';fill($('scale'));
- const changed=fields.some(([id])=>base[id]!==draft[id]);
- $('save').disabled=$('discard').disabled=!changed;
+ loginUI();
+ const changed=loginDraft!==null||fields.some(([id])=>base[id]!==draft[id]);
+ $('save').disabled=$('discard').disabled=saving||!changed;
+ $('default').disabled=saving;
+ $('prefs').inert=saving;
  $('dirty').textContent=changed?'有未保存的修改':'更改将在保存后生效'
 }
 // The system form must not save stale appearance preferences from a
@@ -399,12 +436,26 @@ function sync(){
  base=fresh;prefsUI()
 }
 $('default').onclick=()=>{draft=systemFields(data.defaults);prefsUI()};
-$('discard').onclick=()=>{draft={...base};prefsUI()};
+$('discard').onclick=()=>{loginDraft=null;draft={...base};prefsUI()};
 $('save').onclick=async()=>{
- $('save').disabled=true;
- const r=await query('settings',draft);
- if(!r.ok){toast('保存失败，设置未更改');prefsUI();return}
- base=systemFields(r.prefs);draft={...base};prefsUI();toast('已保存设置')
+ if(saving)return;
+ saving=true;loginRead++;prefsUI();
+ const other=fields.some(([id])=>base[id]!==draft[id]);
+ try{
+  if(other){
+   const r=await query('settings',draft);
+   if(!r.ok){toast('保存失败，设置未更改');return}
+   base=systemFields(r.prefs);draft={...base};
+  }
+  if(loginDraft!==null){
+   const result=await query('saveStartup',{enabled:loginDraft,expected:loginState});
+   loginDraft=null;
+   loginState=Object.hasOwn(startupHints,result?.state)?result.state:'unknown';
+   if(!result?.ok){toast((other?'其他设置已保存。':'')+'自启动未能确认，请核对开关状态');return}
+  }
+  toast('已保存设置')
+ }catch{toast('未能确认保存结果，请核对设置');loginDraft=null;loginState='unknown'}
+ finally{saving=false;prefsUI();if(loginState==='unknown'||loginState==='loading')readStartup()}
 };
 function refreshText(){
  const delay=Math.ceil(((data?.refreshAfter||0)-Date.now())/1000);
@@ -430,6 +481,7 @@ function paint(){
 }
 tab('home');
 listen(d=>{
+ if(page==='system'&&d.card&&!data?.card)readStartup();
  const changed=!data||data.revision!==d.revision;
  data=d;
  if(session!==d.status.sessionEpoch){

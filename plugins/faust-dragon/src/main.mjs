@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {CodexBridge} from './runtime/CodexBridge.mjs';
+import {loginFlag,windowsStartup} from './runtime/startup.mjs';
 import {LocalActivity} from './runtime/activity.mjs';
 import {prefs,sanitize,place,remember} from './runtime/preferences.mjs';
 import {QuotaFeed} from './runtime/quota.mjs';
@@ -10,6 +11,7 @@ import {emblem} from './runtime/icon.mjs';
 const root=path.dirname(fileURLToPath(import.meta.url));
 const qa=process.argv.includes('--qa-local');
 const smoke=process.argv.includes('--probe-live');
+const startup=windowsStartup(qa||smoke||process.platform!=='win32'||!app.isPackaged?null:app,process.execPath);
 const local=path.resolve(path.dirname(process.execPath),'..',qa?'.test-profile':smoke?'.live-test':'.faust-local');
 fs.mkdirSync(local,{recursive:true});
 app.setPath('userData',local);
@@ -262,6 +264,12 @@ ipcMain.on('ready',e=>{if(allowed(e))send(e.sender===card.webContents?card:win)}
 ipcMain.on('action',(e,name,value)=>{if(allowed(e))command(name,value)});
 ipcMain.handle('query',async(e,name,payload)=>{
   if(!allowed(e)||e.sender!==card.webContents)return {ok:false,code:'FORBIDDEN'};
+  if(name==='startup')return {state:startup.read()};
+  if(name==='saveStartup'){
+    if(qa||smoke||stopping||!state.card||!card.isVisible()||card.isMinimized()||
+       typeof payload?.enabled!=='boolean')return {ok:false,state:startup.read()};
+    return startup.change(payload.enabled,payload.expected);
+  }
   if(name==='settings')return configure(payload);
   if(!sensor)return {ok:false,code:'UNAVAILABLE'};
   if(name==='unbindSettings'){sensor.clearSettings();return {ok:true}}
@@ -343,7 +351,7 @@ function start(){
   screen.on('display-removed',()=>layout());
 }
 if(!locks){app.quit()}else{
- app.on('second-instance',()=>{if(exists(win)){showMain(true);showCard(true)}});
+ app.on('second-instance',(_event,args)=>{if(!args.includes(loginFlag)&&exists(win)){showMain(true);showCard(true)}});
  app.on('before-quit',()=>{
   if(stopping)return;
   stopping=true;stopDrag();clearTimeout(saveTick);saveNow();clearInterval(hoverTick);clearTimeout(refreshTick);

@@ -12,7 +12,7 @@
 <div class="brand">
  <svg class="wave" viewBox="0 0 208 20" preserveAspectRatio="none"><path fill="#eae4ff" d="M0 6C50 22 130 -4 208 12V20H0Z"/><path fill="#b5a5e0" d="M0 16C90 -5 107 20 208 8V20H0Z"/></svg>
  <span class="face"><img id="head" src="../art/high.png" alt=""></span>
- <div><strong>FAUST 龙娘</strong><small>v2.1.2</small></div>
+ <div><strong>FAUST 龙娘</strong><small>v2.1.3</small></div>
 </div>
 <nav id="nav" aria-label="控制面板页面"></nav>
 <div class="under"><button data-action="gallery"><span data-icon="book"></span>龙神图鉴<span data-icon="arrow"></span></button></div>
@@ -105,7 +105,9 @@
 </section>
 <section id="resets" hidden><article><div class="row"><b>额度窗口</b><div class="space"></div><small>本机时区</small></div><div id="clocks"></div>
 <p>仅使用服务返回的重置时间。到点或读数过期后显示待刷新，收到新的有效读数才会更新进度。</p></article></section>
-<section id="updates" hidden><article id="log"><div class="row"><b>v2.1.2</b><span class="tag">常驻外观</span></div>
+<section id="updates" hidden><article id="log"><div class="row"><b>v2.1.3</b><span class="tag">开机自启动</span></div>
+  <h3>登录 Windows 时启动龙娘</h3><p>可在系统设置中开启或关闭。仅对当前用户生效，登录时直接显示桌宠，不打开控制面板。</p>
+  <div class="row"><b>v2.1.2</b><span class="tag">常驻外观</span></div>
   <h3>自己选角色和姿态</h3><p>在「陪伴配置」里，可以固定弦月或砚霜，也可以让龙娘一直保持工作或休息姿态。各档位仍有专属动作。选择「跟随模型」和「跟随任务」即可恢复自动切换。</p>
   <h3>本地任务检测</h3><p>选择「跟随任务」时，本机还有任务在运行，龙娘就会保持工作姿态。可在「系统设置」里关闭本地任务检测，只跟随当前窗口。</p>
   <div class="row"><b>v2.1.1</b><span class="tag">分档休息</span></div>
@@ -116,7 +118,10 @@
   <h3>联动与预览</h3><p>「模型联动」可调整已绑定会话的下一轮推理档和速度。共享服务不可用时，必须等原客户端释放会话。下方输入栏核对与「陪伴配置」预览都不提交设置。</p>
   <button data-action="gallery" class="border">打开龙神图鉴</button>
  </article></section>
-<section id="system" hidden><article id="prefs"></article><button data-action="quit" class="text danger">退出 FAUST 龙娘</button></section>
+<section id="system" hidden><article id="prefs">
+ <label class="pref" for="startup"><div><strong>开机自启动</strong><small id="startupHint" aria-live="polite">正在读取 Windows 启动状态…</small></div>
+ <input id="startup" class="switch" type="checkbox" aria-label="开机自启动" aria-describedby="startupHint" disabled></label>
+ </article><button data-action="quit" class="text danger">退出 FAUST 龙娘</button></section>
 </main>
 <footer hidden id="saveBar"><span id="dirty">更改将在保存后生效</span><span class="space"></span><button id="default" class="text">恢复默认</button><button id="discard" class="border">取消修改</button><button class="primary" id="save">保存设置</button></footer>
 <div id="toast" role="status" hidden></div>

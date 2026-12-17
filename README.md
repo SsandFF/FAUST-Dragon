@@ -4,7 +4,7 @@
 
 **弦月与砚霜的七阶动画图鉴、Codex 本地插件和 Windows 桌宠**
 
-[下载离线图鉴](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.2/FAUST-Dragon-gallery.zip)　·　[下载 Windows 桌宠](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.2/FAUST-Dragon-windows-x64.zip)　·　[安装 Codex 插件](#codex-插件)
+[下载离线图鉴](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.3/FAUST-Dragon-gallery.zip)　·　[下载 Windows 桌宠](https://github.com/SsandFF/FAUST-Dragon/releases/download/v2.1.3/FAUST-Dragon-windows-x64.zip)　·　[安装 Codex 插件](#codex-插件)
 
 ![弦月的星辰永恒形态与七阶交互图鉴](docs/preview.png)
 
@@ -20,6 +20,14 @@
 > **致谢**
 >
 > FAUST Dragon 的控制面板借用了开源项目 [Codex-DragonGirl v1.9.12](https://github.com/InhamiRei/Codex-DragonGirl/releases/tag/v1.9.12) 的界面布局与交互设计。特别感谢原作者 [InhamiRei](https://github.com/InhamiRei) 的开源分享！
+
+## 让龙娘随 Windows 启动
+
+v2.1.3 新增 **开机自启动**，新用户默认关闭。先把解压后的整个文件夹放到准备长期使用的位置，打开桌宠，点击底部状态条，进入 **系统设置 → 开机自启动**，打开开关并点 **保存设置**。下次登录当前 Windows 账户时只显示桌宠，不会主动弹出控制面板。
+
+关闭时关掉开关并保存。取消修改不会写入启动项，恢复外观默认值也不会重置已保存的自启动选项。若 Windows 已禁用启动项，请在系统的「设置 → 应用 → 启动」中核对 FAUST Dragon。
+
+启动项使用本机程序路径。更换目录或升级便携版前，先在旧位置关掉自启动并退出，再到新位置打开新版并按需开启。其他龙娘程序的启动项独立管理。
 
 ## 多个对话一起工作时
 
@@ -65,12 +73,12 @@ codex plugin list
 
 ## Windows 桌宠
 
-Windows x64。完整解压便携包，双击 `FAUST-Dragon/App/FAUST-Dragon.exe`，点击底部状态条或托盘图标打开控制面板。请保留程序旁边的文件。插件辅助安装时使用 `%LOCALAPPDATA%\FAUST-Dragon\2.1.2`。没有额外的安装服务。
+Windows x64。完整解压便携包，双击 `FAUST-Dragon/App/FAUST-Dragon.exe`，点击底部状态条或托盘图标打开控制面板。请保留程序旁边的文件。插件辅助安装时使用 `%LOCALAPPDATA%\FAUST-Dragon\2.1.3`。没有额外的安装服务。
 
 | 入口 | 能做什么 |
 | --- | --- |
 | 陪伴配置 | 固定常驻角色和姿态，也可以临时预览七档动作 |
-| 系统设置 | 调整大小、画质、位置和交互 |
+| 系统设置 | 设置开机自启动，调整大小、画质、位置和交互 |
 | 账户总览 | 通过当前机器的 Codex 读取可用额度。读不到的项目保留未知 |
 | 模型联动 | 利用本机 Codex 实验接口，为指定的已释放聊天调整下一轮推理强度与 Fast |
 
@@ -86,13 +94,13 @@ Windows x64。完整解压便携包，双击 `FAUST-Dragon/App/FAUST-Dragon.exe`
 
 ```sh
 cd plugins/faust-dragon
-node --test tests/bridge.test.mjs tests/control.test.mjs tests/kinematics.test.mjs tests/runtime.test.mjs tests/plugin.test.mjs tests/rest-state.test.mjs tests/activity.test.mjs
+node --test tests/bridge.test.mjs tests/control.test.mjs tests/kinematics.test.mjs tests/runtime.test.mjs tests/plugin.test.mjs tests/rest-state.test.mjs tests/activity.test.mjs tests/startup.test.mjs
 node tools/preview.mjs
 ```
 
 输出为当前目录下的 `FAUST-Dragon.html`。构建器核对 36 张底图的 SHA-256，已有同名文件时停止。想指定预览初始状态，可以直接运行 `node tools/show.mjs machina max rest off`。
 
-在 Windows 上从源码构建桌宠，需要系统的 .NET Framework 4.x 64 位编译器和 2.1.2 便携包的 App 文件夹。执行 `node tools/build-windows.mjs "解压路径\FAUST-Dragon\App"`。脚本核对 72 个运行时文件，复制本仓库的应用源码，重新编译辅助功能桥并执行自检。输出在新的 `dist/App` 下，不覆盖原版。便携版和插件均包含本版的图鉴初始场景选择。
+在 Windows 上从源码构建桌宠，需要系统的 .NET Framework 4.x 64 位编译器和 2.1.3 便携包的 App 文件夹。执行 `node tools/build-windows.mjs "解压路径\FAUST-Dragon\App"`。脚本核对 72 个运行时文件，复制本仓库的应用源码，重新编译辅助功能桥并执行自检。输出在新的 `dist/App` 下，不覆盖原版。便携版和插件均包含本版的图鉴初始场景选择。
 
 ## 发布与许可
 
