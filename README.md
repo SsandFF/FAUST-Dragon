@@ -10,6 +10,13 @@
 
 </div>
 
+### 特别说明 · 推理强度联动
+
+- **Codex → 龙娘**　在 Codex 里切换推理强度后，处于联动模式的龙娘会跟随输入栏显示的档位变换形态。如果正在预览，请先点「回到联动」。
+- **龙娘 → Codex**　v2.1.0 在本机实测中无法从控制面板实时改动 Codex 桌面端正在使用的会话。要立即切换当前聊天的档位，请直接在 Codex 输入栏操作。
+
+「陪伴配置」的滑块只预览外观。「模型联动」另有实验性设置，已验证可为桌面端释放后的本地会话写入并回读**下一轮**的推理强度和 Fast 设置。重新打开聊天后，请在发送前核对输入栏。
+
 > **致谢**
 >
 > FAUST Dragon 的控制面板借用了开源项目 [Codex-DragonGirl v1.9.12](https://github.com/InhamiRei/Codex-DragonGirl/releases/tag/v1.9.12) 的界面布局与交互设计。特别感谢原作者 [InhamiRei](https://github.com/InhamiRei) 的开源分享！
