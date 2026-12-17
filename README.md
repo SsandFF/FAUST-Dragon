@@ -10,11 +10,9 @@
 
 </div>
 
-> **控制面板适配说明**
+> **致谢**
 >
-> FAUST Dragon 的 Windows 桌宠控制面板采用了开源项目 [InhamiRei/Codex-DragonGirl v1.9.12](https://github.com/InhamiRei/Codex-DragonGirl/releases/tag/v1.9.12) 的界面布局与交互设计。感谢原作者的开源分享！
->
-> 目前部分功能尚未完全适配。例如，当 Codex 正在占用某个会话时，面板可能无法即时调整该会话的推理强度或切换 Fast 加速。后续版本会继续完善适配并修复已知问题。
+> FAUST Dragon 的控制面板借用了开源项目 [Codex-DragonGirl v1.9.12](https://github.com/InhamiRei/Codex-DragonGirl/releases/tag/v1.9.12) 的界面布局与交互设计。特别感谢原作者 [InhamiRei](https://github.com/InhamiRei) 的开源分享！
 
 ## 先看一段动画
 
